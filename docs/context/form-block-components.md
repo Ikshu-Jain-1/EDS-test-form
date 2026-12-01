@@ -16,7 +16,7 @@ Both entry points return `{ form, afbForm }`; `renderForm(formDef, element)` app
 **Step-by-step execution:**
 
 1. Walks the items array from the form definition
-2. Captcha fields get placeholder element with "CAPTCHA" text
+2. CAPTCHA fields get a placeholder; createForm replaces it with a form-local widget and validation-message surface for AEM-based classic v2
 3. renderField creates the DOM element for each field
 4. appliedCssClassNames are added to the element
 5. colSpanDecorator applies column span classes
@@ -25,6 +25,10 @@ Both entry points return `{ form, afbForm }`; `renderForm(formDef, element)` app
 8. Returns Promise — all field rendering happens in parallel via Promise.all
 9. Appends all rendered children to container
 10. Decorates panel container and applies componentDecorator to container itself
+
+Classic v2 uses Invisible mode only. Its wrapper remains visible in published forms
+so Google's badge/challenge and the field's error message are not hidden by the
+legacy CAPTCHA placeholder CSS. See [v2 submission and rollout](rules-engine.md#classic-recaptcha-v2-invisible).
 
 ## Section 3: renderField
 
