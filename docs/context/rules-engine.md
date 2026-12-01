@@ -16,6 +16,8 @@ These files are generated from upstream packages and must not be edited manually
 
 **Note:** Rollup configurations are in `rollup/`. Each bundle also has a .min.js variant generated.
 
+The worker, controller, and custom-function registration import `rules/model/afb-runtime.min.js` at runtime; the readable source and its minified variant remain generated files.
+
 ## Form Model Class Hierarchy
 
 ```
@@ -100,7 +102,7 @@ Changed properties → fieldChanged events → relayed to main thread via `apply
 ### Registration Flow (functionRegistration.js)
 
 1. Import OOTB functions from `rules/functions.js`
-2. Import custom functions from path if set
+2. Import custom functions from the authored `customFunctionsPath`, defaulting to `/blocks/form/functions.js` during main-thread and worker initialization
 3. Call `registerFunctions()` from afb-runtime
 
 ### Preloading (functionRegistration.js)

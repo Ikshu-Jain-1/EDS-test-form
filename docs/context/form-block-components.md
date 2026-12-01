@@ -5,9 +5,11 @@ This document describes the rendering pipeline, component decorator system, and 
 ## Section 1: Rendering Pipeline
 
 **One-line flow:**
-`decorate()` → `createForm()` → `generateFormRendition()` → `renderField()` → `inputDecorator()` → `componentDecorator()`
+`decorate()` / `renderForm()` → `setupForm()` → `createForm()` → `generateFormRendition()` → `renderField()` → `inputDecorator()` → `componentDecorator()`
 
 The decorate function initializes the form, createForm orchestrates form creation, generateFormRendition walks the form definition, renderField creates DOM elements, inputDecorator applies attributes, and componentDecorator lazy-loads custom components.
+
+Both entry points return `{ form, afbForm }`; `renderForm(formDef, element)` appends to the supplied element.
 
 ## Section 2: generateFormRendition
 
@@ -96,6 +98,8 @@ All 11 registered field renderers:
     - :type ends with 'wizard' → wizard component
     - :type in OOTB or custom list → that component
 
+Wizard styles live in `components/wizard/wizard.css` and load through this decorator, rather than from the base `form.css`. The wizard subscribes to each step's model; when visible inputs fail DOM validity, it calls that step model's `validate()` to render model validation messages. Document-based forms keep DOM-only validation when no model is registered.
+
 ## Section 7: Subscription System
 
 **subscribe(fieldDiv, formId, callback)**
@@ -138,6 +142,8 @@ export default async function(element, fd, container, formId) {
 | activeChild | Focuses and scrolls to active field |
 
 **Note:** Render promises for repeatable panels tracked via renderPromises, awaited to ensure DOM exists before updates.
+
+For display-formatted values, `fieldChanged()` writes the formatted value only to text-mode inputs; native date/number inputs receive the underlying edit value. The focused input is left untouched.
 
 ## Section 9: Adding a New Component
 

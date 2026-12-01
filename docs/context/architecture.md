@@ -15,13 +15,15 @@ This document describes the architecture of AEM Forms, which supports two distin
 
 | Role | Thread | Files | Responsibility |
 |------|--------|-------|----------------|
-| Model | Web Worker | `rules/RuleEngineWorker.js`, `rules/model/afb-runtime.js` | Form instance, rule evaluation, validation, prefill |
+| Model | Web Worker | `rules/RuleEngineWorker.js`, `rules/model/afb-runtime.min.js` | Form instance, rule evaluation, validation, prefill |
 | View | Main thread | `form.js` | DOM rendering, field renderers, input decoration |
 | Controller | Main thread | `rules/index.js` | Worker lifecycle, message relay, model sync, event subscriptions |
 
 ## Entry Point
 
-`form.js` `decorate()` determines initialization path based on form type.
+`form.js` `decorate()` loads the definition and delegates to `setupForm()`, which determines initialization path based on form type. The exported `renderForm(formDef, element)` uses the same setup and appends the form to a supplied element.
+
+`decorate()`, `renderForm()`, and `rules/index.js` `initAdaptiveForm()` return `{ form, afbForm }`, not a DOM form alone. `afbForm` is `null` on the worker path and the initialized main-thread model on the no-worker path; sheet and authoring paths leave it undefined. Spreadsheet and AEP submit actions route through the submission service.
 
 ### Three Code Paths
 
@@ -41,6 +43,7 @@ This document describes the architecture of AEM Forms, which supports two distin
 - **MODEL IS SOURCE OF TRUTH**
 - Sets `form.dataset.rules = true` and `form.dataset.source = 'aem'`
 - **DOM validation is NOT enabled** - worker handles all validation
+- Without workers, initialization creates the model and awaits `loadRuleEngine()` before returning.
 
 **3. Authoring Mode** (`block.classList.contains('edit-mode')`)
 - Static render via `createFormForAuthoring()`
@@ -234,6 +237,7 @@ The form maintains two synchronized model instances:
 | Function | File | Purpose |
 |----------|------|---------|
 | `decorate()` | form.js | Entry point, determines form type and initialization path |
+| `renderForm(formDef, element)` | form.js | Initializes and appends a form; returns `{ form, afbForm }` |
 | `createForm()` | form.js | Creates form DOM structure from JSON definition |
 | `generateFormRendition()` | form.js | Generates DOM elements for all form fields |
 | `initAdaptiveForm()` | rules/index.js | Initializes MVC architecture for Adaptive Forms |
