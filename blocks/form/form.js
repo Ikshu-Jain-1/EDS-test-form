@@ -26,7 +26,7 @@ import {
 } from './util.js';
 
 export const DELAY_MS = 0;
-let captchaField;
+const captchaFields = new WeakMap();
 let afModule;
 
 const withFieldWrapper = (element) => (fd) => {
@@ -284,8 +284,8 @@ export async function generateFormRendition(panel, container, formId, getItems =
     field.value = field.value ?? '';
     const { fieldType } = field;
     if (fieldType === 'captcha') {
-      captchaField = field;
       const element = createFieldWrapper(field);
+      captchaFields.set(element, field);
       element.textContent = 'CAPTCHA';
       return element;
     }
@@ -348,6 +348,7 @@ export async function createForm(formDef, data, source = 'aem') {
   await generateFormRendition(formDef, form, formId);
 
   let captcha;
+  const captchaField = captchaFields.get(form.querySelector('.captcha-wrapper'));
   if (captchaField) {
     let config = captchaField?.properties?.['fd:captcha']?.config;
     if (!config) {
@@ -358,7 +359,18 @@ export async function createForm(formDef, data, source = 'aem') {
       };
     }
     const pageName = getSitePageName(captchaField?.properties?.['fd:path']);
-    captcha = new GoogleReCaptcha(config, captchaField.id, captchaField.name, pageName);
+    captcha = new GoogleReCaptcha(config, captchaField.id, captchaField.name, pageName, source !== 'sheet');
+    if (captcha.isV2) {
+      const wrapper = form.querySelector('.captcha-wrapper');
+      const widget = document.createElement('div');
+      widget.id = captchaField.id;
+      widget.dataset.captchaWidget = '';
+      widget.setAttribute('role', 'group');
+      widget.setAttribute('aria-label', 'reCAPTCHA');
+      widget.setAttribute('aria-describedby', `${captchaField.id}-description`);
+      wrapper.replaceChildren(widget);
+      wrapper.dataset.captchaInvisible = '';
+    }
     captcha.loadCaptcha(form);
   }
 
@@ -375,15 +387,29 @@ export async function createForm(formDef, data, source = 'aem') {
   }
 
   form.addEventListener('reset', async () => {
+    captcha?.dispose();
     const currentSource = form.dataset.source || 'aem';
     const response = await createForm(formDef, undefined, currentSource);
     if (response?.form) {
-      document.querySelector(`[data-action="${form?.dataset?.action}"]`)?.replaceWith(response?.form);
+      if (response.captcha?.isV2) {
+        response.form.dataset.id = form.dataset.id;
+        form.replaceWith(response.form);
+        const ruleEngine = afModule || await import('./rules/index.js');
+        await ruleEngine.loadRuleEngine(
+          formDef,
+          response.form,
+          response.captcha,
+          generateFormRendition,
+        );
+      } else {
+        document.querySelector(`[data-action="${form?.dataset?.action}"]`)?.replaceWith(response?.form);
+      }
     }
   });
 
   form.addEventListener('submit', (e) => {
-    handleSubmit(e, form, captcha);
+    if (captcha?.isV2) e.preventDefault();
+    else handleSubmit(e, form, captcha);
   });
 
   return {
