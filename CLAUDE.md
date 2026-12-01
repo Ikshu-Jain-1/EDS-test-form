@@ -12,7 +12,7 @@ A lightweight, high-performance boilerplate for rendering Adobe Adaptive Forms o
 
 ## Architecture at a Glance
 
-This is an **MVC** architecture with a **dual-model pattern**: the **Model** runs in two places—an authoritative instance in a Web Worker (`RuleEngineWorker.js` + `afb-runtime.js`) handles all business logic, validation, and rule evaluation, while a synchronized copy in the main thread enables direct property access for DOM updates. The **View** (`form.js`) renders the form DOM, and the **Controller** (`rules/index.js`) orchestrates message passing and keeps both models in sync. The worker posts `applyFieldChanges` events to update both the DOM and the main thread model copy.
+This is an **MVC** architecture with a **dual-model pattern**: the **Model** runs in two places—an authoritative instance in a Web Worker (`RuleEngineWorker.js` + `afb-runtime.min.js`) handles all business logic, validation, and rule evaluation, while a synchronized copy in the main thread enables direct property access for DOM updates. The **View** (`form.js`) renders the form DOM, and the **Controller** (`rules/index.js`) orchestrates message passing and keeps both models in sync. Without workers, the controller initializes and wires the model on the main thread. The worker posts `applyFieldChanges` events to update both the DOM and the main thread model copy.
 
 For detailed architecture, see [`docs/context/architecture.md`](./docs/context/architecture.md).
 
@@ -168,5 +168,5 @@ npm run create:custom-component       # Scaffold new custom component
 
 ---
 
-**Entry point for human devs**: `form.js` `decorate()` function
+**Entry point for human devs**: `form.js` `decorate()` or `renderForm(formDef, element)`; both return `{ form, afbForm }` (`afbForm` is `null` with workers and undefined for sheet/authoring paths).
 **Entry point for rule engine**: `rules/index.js` `initializeRuleEngineWorker()` function

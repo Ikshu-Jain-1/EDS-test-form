@@ -107,8 +107,12 @@ Iterates changes and sets properties on main-thread model.
 ## 5. No-Worker Fallback
 
 When web workers unavailable (in `initializeRuleEngineWorker`):
-- `createFormInstance()` on main thread
-- `setTimeout` for `loadRuleEngine` in form.js
+- `createFormInstance()` on main thread using `afb-runtime.min.js`
+- Render the model state, set the form's dataset ID, and await `loadRuleEngine()` to restore the interactive model and wire DOM events
+- Return `{ form, afbForm }`, with `afbForm` taken from the registered main-thread model
+- `createForm()` in form.js also retains its delayed `loadRuleEngine()` call
+
+The worker path returns `{ form, afbForm: null }` after rendering; model restoration and synchronization follow through worker messages.
 
 ## 6. Loading State
 
