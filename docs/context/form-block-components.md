@@ -16,7 +16,7 @@ Both entry points return `{ form, afbForm }`; `renderForm(formDef, element)` app
 **Step-by-step execution:**
 
 1. Walks the items array from the form definition
-2. CAPTCHA fields get a placeholder; createForm replaces it with a form-local widget and validation-message surface for AEM-based classic v2
+2. CAPTCHA fields get a placeholder; createForm replaces it with a form-local widget and validation-message surface for configured classic v2, including sheet forms
 3. renderField creates the DOM element for each field
 4. appliedCssClassNames are added to the element
 5. colSpanDecorator applies column span classes
